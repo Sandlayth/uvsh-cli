@@ -5,20 +5,17 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/browse"
-	"github.com/sandlayth/uvsh/internal/catalog"
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
 )
 
 func runHashList(ctx context.Context, args []string, stdout, stderr io.Writer) (err error) {
 	fs := flag.NewFlagSet("hash list", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	page := fs.Int("page", 1000, "runs fetched per catalog query")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: uvsh hash list -db dsn [-page n] [path]")
@@ -37,11 +34,11 @@ func runHashList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 
 	var root string
 	if fs.NArg() == 1 {
@@ -50,14 +47,11 @@ func runHashList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 		if err != nil {
 			return err
 		}
-		if err := cat.Read(ctx, func(l catalog.Lookup) (err error) {
-			root, _, err = catalog.FindRoot(ctx, l, abs)
-			return err
-		}); err != nil {
+		if root, err = eng.RootOf(ctx, abs); err != nil {
 			return err
 		}
 	}
-	for h, err := range browse.HashRuns(ctx, cat, root, *page) {
+	for h, err := range eng.HashRuns(ctx, root, *page) {
 		if err != nil {
 			return err
 		}
@@ -68,7 +62,7 @@ func runHashList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 
 // printHashRun writes one tab-separated line: id, start, duration, status,
 // options, counts, dir, root.
-func printHashRun(w io.Writer, h catalog.HashRun) {
+func printHashRun(w io.Writer, h uvsh.HashRun) {
 	elapsed, status := runEnd(h.Started, h.Finished, h.Complete)
 	level := "partial"
 	if h.Options.Full {

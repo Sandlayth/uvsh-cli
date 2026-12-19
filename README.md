@@ -4,9 +4,13 @@ UVSH is a headless virtual filesystem and metadata catalog for the files you
 already have. It walks your storage and records what is there in a catalog
 you can browse, without moving or modifying a single file.
 
-> **Status: early development.** The catalog and its command-line tools work
-> and are tested, but there is no release yet and the on-disk format may
-> still change.
+This is its command-line tool, `uvsh`. Everything it does comes from the
+[uvsh library](https://github.com/sandlayth/uvsh), for use in your own Go
+programs.
+
+> **Status: early development.** The catalog format only changes through
+> migrations that the tool applies, but commands and options may still
+> change before 1.0.
 
 ## Principles
 

@@ -3,13 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeRmUsage(t *testing.T) {
@@ -62,17 +61,17 @@ func TestTreeRm(t *testing.T) {
 
 	must(t, tree(t, "rm", "-db", dsn, "-id", id))
 	must(t, tree(t, "rm", "-db", dsn, "Events:/2023/a.txt"))
-	if err := tree(t, "rm", "-db", dsn, "Events:/2023/sub"); !errors.Is(err, catalog.ErrNotEmpty) {
+	if err := tree(t, "rm", "-db", dsn, "Events:/2023/sub"); !errors.Is(err, uvsh.ErrNotEmpty) {
 		t.Errorf("a folder with a file: error = %v, want ErrNotEmpty", err)
 	}
 	must(t, tree(t, "rm", "-db", dsn, "-r", "Events:/2023/sub"))
 	if got, err := ls(t, "-db", dsn, "Events:/2023"); err != nil || got != "" {
 		t.Errorf("ls Events:/2023 = %q, %v; want it empty", got, err)
 	}
-	if err := tree(t, "rm", "-db", dsn, "-id", id); !errors.Is(err, catalog.ErrNotFound) {
+	if err := tree(t, "rm", "-db", dsn, "-id", id); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("removing twice: error = %v, want ErrNotFound", err)
 	}
-	if err := tree(t, "rm", "-db", dsn, "Events:/"); !errors.Is(err, catalog.ErrIsTop) {
+	if err := tree(t, "rm", "-db", dsn, "Events:/"); !errors.Is(err, uvsh.ErrIsTop) {
 		t.Errorf("the top: error = %v, want ErrIsTop", err)
 	}
 }

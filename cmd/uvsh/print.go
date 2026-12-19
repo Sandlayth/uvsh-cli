@@ -2,11 +2,10 @@ package main
 
 import (
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"strconv"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 // printEntry writes one tab-separated line: kind, size, mtime, path[ -> target],

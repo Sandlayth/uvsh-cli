@@ -3,10 +3,9 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeCpUsage(t *testing.T) {
@@ -38,7 +37,7 @@ func TestTreeCp(t *testing.T) {
 	if err := tree(t, "cp", "-db", dsn, "Events:/2023/a.txt", "Albums:"); !errors.Is(err, errAmbiguous) {
 		t.Errorf("an ambiguous name: error = %v, want errAmbiguous", err)
 	}
-	if err := tree(t, "cp", "-db", dsn, "Events:/2023", "Albums:"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "cp", "-db", dsn, "Events:/2023", "Albums:"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("copying again: error = %v, want ErrExists", err)
 	}
 	stderr.Reset()

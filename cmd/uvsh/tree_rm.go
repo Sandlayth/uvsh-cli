@@ -5,16 +5,15 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"strings"
-
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
 )
 
 func runTreeRm(ctx context.Context, args []string, stderr io.Writer) (err error) {
 	fs := flag.NewFlagSet("tree rm", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	recursive := fs.Bool("r", false, "remove a folder with all it holds")
 	id := fs.Int64("id", 0, "the node to remove, by its `id` as ls -ids shows it, instead of a path")
 	fs.Usage = func() {
@@ -38,14 +37,14 @@ func runTreeRm(ctx context.Context, args []string, stderr io.Writer) (err error)
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
-	n, err := pickNode(ctx, cat, fs.Arg(0), *id, stderr)
+	defer func() { err = errors.Join(err, eng.Close()) }()
+	n, err := pickNode(ctx, eng, fs.Arg(0), *id, stderr)
 	if err != nil {
 		return err
 	}
-	return cat.RemoveFromTree(ctx, n, *recursive)
+	return eng.RemoveFromTree(ctx, n, *recursive)
 }

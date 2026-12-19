@@ -93,7 +93,7 @@ fixture() {
 test_remote() {
 	if [ ! -d "$out/test" ]; then
 		# One binary per package with tests, named after its path: go test -c
-		# would name both cmd/uvsh and internal/uvsh uvsh.test.
+		# names them after the last element only, which can repeat.
 		module=$(go list -m) || return 1
 		for pkg in $(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...); do
 			name=$(printf '%s' "${pkg#"$module"/}" | sed 's#^internal/##; s#/#-#g')

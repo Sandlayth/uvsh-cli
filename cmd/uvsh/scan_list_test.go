@@ -3,13 +3,11 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 func TestListScanRunsUsage(t *testing.T) {
@@ -53,22 +51,22 @@ func TestListScanRuns(t *testing.T) {
 	if all, err := scans(); err != nil || all != out {
 		t.Errorf("scans of every root = %q, %v; want the same lines", all, err)
 	}
-	if _, err := scans(t.TempDir()); !errors.Is(err, catalog.ErrNotFound) {
+	if _, err := scans(t.TempDir()); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("a path in no root: error = %v, want ErrNotFound", err)
 	}
 }
 
 func TestPrintScan(t *testing.T) {
 	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	stats := catalog.ScanStats{Written: map[uvsh.Kind]int{uvsh.Dir: 1, uvsh.File: 2}, Unchanged: map[uvsh.Kind]int{uvsh.Link: 4}, Missing: 5, Skipped: 6}
+	stats := uvsh.ScanStats{Written: map[uvsh.Kind]int{uvsh.Dir: 1, uvsh.File: 2}, Unchanged: map[uvsh.Kind]int{uvsh.Link: 4}, Missing: 5, Skipped: 6}
 	for _, tt := range []struct {
-		scan catalog.Scan
+		scan uvsh.Scan
 		want string
 	}{
-		{catalog.Scan{ID: 3, Root: "/data", Started: start}, "3\t2026-01-02T03:04:05Z\t-\tunfinished\t-\t/data\n"},
-		{catalog.Scan{ID: 2, Root: "/data", Started: start, Finished: start.Add(1500 * time.Millisecond), Stats: stats},
+		{uvsh.Scan{ID: 3, Root: "/data", Started: start}, "3\t2026-01-02T03:04:05Z\t-\tunfinished\t-\t/data\n"},
+		{uvsh.Scan{ID: 2, Root: "/data", Started: start, Finished: start.Add(1500 * time.Millisecond), Stats: stats},
 			"2\t2026-01-02T03:04:05Z\t1.5s\tincomplete\twritten=3 unchanged=4 missing=5 errors=6\t/data\n"},
-		{catalog.Scan{ID: 1, Root: "/new\nline", Started: start, Finished: start, Complete: true},
+		{uvsh.Scan{ID: 1, Root: "/new\nline", Started: start, Finished: start, Complete: true},
 			"1\t2026-01-02T03:04:05Z\t0s\tcomplete\twritten=0 unchanged=0 missing=0 errors=0\t\"/new\\nline\"\n"},
 	} {
 		var b strings.Builder

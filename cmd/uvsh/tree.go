@@ -5,21 +5,18 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"path"
 	"strings"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
-	"github.com/sandlayth/uvsh/internal/digest"
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 // treePath splits "name:/path" into a tree's name and a path below its top,
-// as catalog.SplitTreePath takes it. ok is false for anything else: a disk
+// as uvsh.SplitTreePath takes it. ok is false for anything else: a disk
 // path, which a folder named "foo:" can still be through "./foo:".
 func treePath(s string) (tree, p string, ok bool) {
 	tree, rest, ok := strings.Cut(s, ":")
-	if !ok || catalog.CheckTreeName(tree) != nil {
+	if !ok || uvsh.CheckTreeName(tree) != nil {
 		return "", "", false
 	}
 	if p = path.Clean("/" + rest)[1:]; p == "" {
@@ -33,12 +30,12 @@ var errAmbiguous = errors.New("names several nodes: pick one with -id")
 // pickNode returns the node id, if set, or else the one node at arg, a tree
 // path. When arg names several, it lists them on w, as ls -ids does, with
 // each file's hash.
-func pickNode(ctx context.Context, cat catalog.Catalog, arg string, id int64, w io.Writer) (int64, error) {
+func pickNode(ctx context.Context, eng *uvsh.Engine, arg string, id int64, w io.Writer) (int64, error) {
 	if id != 0 {
 		return id, nil
 	}
 	tree, p, _ := treePath(arg)
-	found, err := cat.StatTree(ctx, tree, p)
+	found, err := eng.StatTree(ctx, tree, p)
 	if err != nil {
 		return 0, err
 	}
@@ -47,10 +44,10 @@ func pickNode(ctx context.Context, cat catalog.Catalog, arg string, id int64, w 
 	}
 	for _, n := range found {
 		hash := "-"
-		if h, err := cat.HashOf(ctx, n.Source, digest.Default); err == nil && h.FullDigest != nil {
-			hash = digest.Default + ":" + hex.EncodeToString(h.FullDigest)
+		if h, err := eng.HashOf(ctx, n.Source, uvsh.DefaultAlgorithm); err == nil && h.FullDigest != nil {
+			hash = uvsh.DefaultAlgorithm + ":" + hex.EncodeToString(h.FullDigest)
 		} else if err == nil {
-			hash = digest.Default + ":partial:" + hex.EncodeToString(h.PartialDigest)
+			hash = uvsh.DefaultAlgorithm + ":partial:" + hex.EncodeToString(h.PartialDigest)
 		}
 		printEntry(w, n.Entry, fmt.Sprintf("%s\t%d\t%s", treeTags(n), n.ID, hash))
 	}
@@ -58,14 +55,14 @@ func pickNode(ctx context.Context, cat catalog.Catalog, arg string, id int64, w 
 }
 
 // folderNode returns the id of the folder at arg, a tree path.
-func folderNode(ctx context.Context, cat catalog.Catalog, arg string) (int64, error) {
+func folderNode(ctx context.Context, eng *uvsh.Engine, arg string) (int64, error) {
 	tree, p, _ := treePath(arg)
-	found, err := cat.StatTree(ctx, tree, p)
+	found, err := eng.StatTree(ctx, tree, p)
 	if err != nil {
 		return 0, err
 	}
 	if found[0].Kind != uvsh.Dir {
-		return 0, fmt.Errorf("%s: %w", arg, catalog.ErrNotDir)
+		return 0, fmt.Errorf("%s: %w", arg, uvsh.ErrNotDir)
 	}
 	return found[0].ID, nil
 }

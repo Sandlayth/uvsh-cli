@@ -3,13 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestInitUsage(t *testing.T) {
@@ -54,7 +53,7 @@ func TestInitPartialSize(t *testing.T) {
 			t.Fatalf("%q: %v", args, err)
 		}
 	}
-	if _, err := cli("init", "-db", dsn, "-partial-size", "8192"); !errors.Is(err, catalog.ErrHashed) {
+	if _, err := cli("init", "-db", dsn, "-partial-size", "8192"); !errors.Is(err, uvsh.ErrHashed) {
 		t.Errorf("changing it after hashing: error = %v, want ErrHashed", err)
 	}
 	if out, err := cli("init", "-db", dsn); err != nil || !strings.Contains(out, "of 4096 bytes") {

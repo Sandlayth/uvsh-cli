@@ -5,21 +5,18 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"maps"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/browse"
-	"github.com/sandlayth/uvsh/internal/catalog"
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
 )
 
 func runScanList(ctx context.Context, args []string, stdout, stderr io.Writer) (err error) {
 	fs := flag.NewFlagSet("scan list", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	page := fs.Int("page", 1000, "scans fetched per catalog query")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: uvsh scan list -db dsn [-page n] [path]")
@@ -38,11 +35,11 @@ func runScanList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 
 	var root string
 	if fs.NArg() == 1 {
@@ -51,14 +48,11 @@ func runScanList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 		if err != nil {
 			return err
 		}
-		if err := cat.Read(ctx, func(l catalog.Lookup) (err error) {
-			root, _, err = catalog.FindRoot(ctx, l, abs)
-			return err
-		}); err != nil {
+		if root, err = eng.RootOf(ctx, abs); err != nil {
 			return err
 		}
 	}
-	for s, err := range browse.Scans(ctx, cat, root, *page) {
+	for s, err := range eng.Scans(ctx, root, *page) {
 		if err != nil {
 			return err
 		}
@@ -69,7 +63,7 @@ func runScanList(ctx context.Context, args []string, stdout, stderr io.Writer) (
 
 // printScan writes one tab-separated line: id, start, duration, status,
 // counts summed over kinds, root.
-func printScan(w io.Writer, s catalog.Scan) {
+func printScan(w io.Writer, s uvsh.Scan) {
 	elapsed, status := runEnd(s.Started, s.Finished, s.Complete)
 	counts := "-"
 	if !s.Finished.IsZero() {

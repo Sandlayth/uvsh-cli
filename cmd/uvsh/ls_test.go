@@ -3,14 +3,13 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 // scannedTree records a small tree with fixed mtimes and returns its root and dsn.
@@ -135,7 +134,7 @@ func TestLsRelativePath(t *testing.T) {
 func TestLsNotFound(t *testing.T) {
 	root, dsn := scannedTree(t)
 	for _, p := range []string{root + "/nope", "/elsewhere", root + "/a.txt/below"} {
-		if _, err := ls(t, "-db", dsn, p); !errors.Is(err, catalog.ErrNotFound) {
+		if _, err := ls(t, "-db", dsn, p); !errors.Is(err, uvsh.ErrNotFound) {
 			t.Errorf("ls %s: error = %v, want ErrNotFound", p, err)
 		}
 	}

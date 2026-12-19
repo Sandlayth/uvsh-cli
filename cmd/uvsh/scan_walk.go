@@ -5,12 +5,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"log/slog"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/index"
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 func runScanWalk(ctx context.Context, args []string, stdout, stderr io.Writer, logger *slog.Logger) error {
@@ -33,14 +31,14 @@ func runScanWalk(ctx context.Context, args []string, stdout, stderr io.Writer, l
 		fs.Usage()
 		return errUsage
 	}
-	opts := index.Options{OnSkip: func(err error) { logger.WarnContext(ctx, "skipped", "err", err) }}
+	opts := uvsh.ScanOptions{OnSkip: func(err error) { logger.WarnContext(ctx, "skipped", "err", err) }}
 	var err error
 	if opts.Exclude, err = excludes(); err != nil {
 		return err
 	}
 
 	start := time.Now()
-	rep, err := index.Walk(ctx, fs.Arg(0), opts, func(e uvsh.Entry) error {
+	rep, err := uvsh.Walk(ctx, fs.Arg(0), opts, func(e uvsh.Entry) error {
 		printEntry(stdout, e, "")
 		return nil
 	})

@@ -5,18 +5,17 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"log/slog"
 	"path/filepath"
 	"strings"
-
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
 )
 
 func runTreeAdd(ctx context.Context, args []string, stderr io.Writer, logger *slog.Logger) (err error) {
 	fs := flag.NewFlagSet("tree add", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	force := fs.Bool("force", false, "merge a folder into the one already there, and skip the files already in it")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: uvsh tree add -db dsn [-force] tree:/folder path...")
@@ -42,18 +41,18 @@ func runTreeAdd(ctx context.Context, args []string, stderr io.Writer, logger *sl
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 	for _, p := range fs.Args()[1:] {
 		// No EvalSymlinks: the path is looked up in the catalog, never on disk.
 		abs, err := filepath.Abs(p)
 		if err != nil {
 			return err
 		}
-		stats, err := cat.AddToTree(ctx, tree, dir, abs, *force)
+		stats, err := eng.AddToTree(ctx, tree, dir, abs, *force)
 		if err != nil {
 			return err
 		}

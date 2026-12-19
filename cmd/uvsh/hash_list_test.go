@@ -3,12 +3,11 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestListHashRunsUsage(t *testing.T) {
@@ -54,22 +53,22 @@ func TestListHashRuns(t *testing.T) {
 	if all, err := cli("hash", "list", "-db", dsn); err != nil || all != out {
 		t.Errorf("runs of every root = %q, %v; want the same lines", all, err)
 	}
-	if _, err := cli("hash", "list", "-db", dsn, t.TempDir()); !errors.Is(err, catalog.ErrNotFound) {
+	if _, err := cli("hash", "list", "-db", dsn, t.TempDir()); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("a path in no root: error = %v, want ErrNotFound", err)
 	}
 }
 
 func TestPrintHashRun(t *testing.T) {
 	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	opts := catalog.HashRunOptions{Dir: "new\nline", Algo: "sha256", Workers: 3}
+	opts := uvsh.HashRunOptions{Dir: "new\nline", Algo: "sha256", Workers: 3}
 	for _, tt := range []struct {
-		run  catalog.HashRun
+		run  uvsh.HashRun
 		want string
 	}{
-		{catalog.HashRun{ID: 2, Root: "/data", Options: opts, Started: start},
+		{uvsh.HashRun{ID: 2, Root: "/data", Options: opts, Started: start},
 			"2\t2026-01-02T03:04:05Z\t-\tunfinished\tsha256 partial workers=3\t-\t\"new\\nline\"\t/data\n"},
-		{catalog.HashRun{ID: 1, Root: "/data", Options: opts, Started: start, Finished: start.Add(2 * time.Second),
-			Stats: catalog.HashStats{Hashed: 1, Changed: 2, Failed: 3, Bytes: 4}},
+		{uvsh.HashRun{ID: 1, Root: "/data", Options: opts, Started: start, Finished: start.Add(2 * time.Second),
+			Stats: uvsh.HashStats{Hashed: 1, Changed: 2, Failed: 3, Bytes: 4}},
 			"1\t2026-01-02T03:04:05Z\t2s\tincomplete\tsha256 partial workers=3\thashed=1 changed=2 errors=3 bytes=4\t\"new\\nline\"\t/data\n"},
 	} {
 		var b strings.Builder

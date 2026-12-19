@@ -2,10 +2,9 @@ package main
 
 import (
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"path/filepath"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeDeleteUsage(t *testing.T) {
@@ -22,12 +21,12 @@ func TestTreeDelete(t *testing.T) {
 	must(t, tree(t, "create", "-db", dsn, "Events"))
 	must(t, tree(t, "create", "-db", dsn, "Albums"))
 	must(t, tree(t, "mkdir", "-db", dsn, "Events:/2023"))
-	if err := tree(t, "delete", "-db", dsn, "Events"); !errors.Is(err, catalog.ErrNotEmpty) {
+	if err := tree(t, "delete", "-db", dsn, "Events"); !errors.Is(err, uvsh.ErrNotEmpty) {
 		t.Errorf("deleting Events with a folder: error = %v, want ErrNotEmpty", err)
 	}
 	must(t, tree(t, "delete", "-db", dsn, "-force", "Events"))
 	must(t, tree(t, "delete", "-db", dsn, "Albums"))
-	if err := tree(t, "delete", "-db", dsn, "Events"); !errors.Is(err, catalog.ErrNotFound) {
+	if err := tree(t, "delete", "-db", dsn, "Events"); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("deleting Events twice: error = %v, want ErrNotFound", err)
 	}
 	if got, err := ls(t, "-db", dsn); err != nil || got != "" {

@@ -5,16 +5,15 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"strings"
-
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
 )
 
 func runTreeMkdir(ctx context.Context, args []string, stderr io.Writer) (err error) {
 	fs := flag.NewFlagSet("tree mkdir", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	parents := fs.Bool("p", false, "make the missing parents too, and accept a folder that already exists")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: uvsh tree mkdir -db dsn [-p] tree:/path")
@@ -38,10 +37,10 @@ func runTreeMkdir(ctx context.Context, args []string, stderr io.Writer) (err err
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
-	return cat.MakeDir(ctx, tree, p, *parents)
+	defer func() { err = errors.Join(err, eng.Close()) }()
+	return eng.MakeDir(ctx, tree, p, *parents)
 }

@@ -5,12 +5,11 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func sha1Hex(s string) string {
@@ -138,7 +137,7 @@ func TestFindDuplicates(t *testing.T) {
 	}
 
 	_, _, err = cli("find", "-db", dsn, "-algo", "sha256", "-duplicates", filepath.Join(one, "a.txt"))
-	if !errors.Is(err, catalog.ErrNotHashed) || !strings.Contains(err.Error(), "uvsh hash run") {
+	if !errors.Is(err, uvsh.ErrNotHashed) || !strings.Contains(err.Error(), "uvsh hash run") {
 		t.Errorf("not hashed with sha256: error = %v, want ErrNotHashed and a hint", err)
 	}
 }

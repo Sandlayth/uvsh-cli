@@ -3,12 +3,11 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeAddUsage(t *testing.T) {
@@ -35,13 +34,13 @@ func TestTreeAdd(t *testing.T) {
 		t.Errorf("ls Events:/data/sub = %q, %v", got, err)
 	}
 
-	if err := tree(t, "add", "-db", dsn, "Events:/", root+"/z.txt", root+"/a.txt"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "add", "-db", dsn, "Events:/", root+"/z.txt", root+"/a.txt"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("adding a.txt again: error = %v, want ErrExists", err)
 	}
 	if got, err := ls(t, "-db", dsn, "Events:/z.txt"); err != nil || got == "" {
 		t.Errorf("z.txt, added before a.txt failed: ls = %q, %v", got, err)
 	}
-	if err := tree(t, "add", "-db", dsn, "Events:", root); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "add", "-db", dsn, "Events:", root); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("adding the folder again: error = %v, want ErrExists", err)
 	}
 

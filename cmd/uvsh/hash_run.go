@@ -5,23 +5,20 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"log/slog"
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
-	"github.com/sandlayth/uvsh/internal/digest"
-	"github.com/sandlayth/uvsh/internal/index"
 )
 
 func runHashRun(ctx context.Context, args []string, stderr io.Writer, logger *slog.Logger) (err error) {
 	fs := flag.NewFlagSet("hash run", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	full := fs.Bool("full", false, "hash whole files, not just their first bytes")
-	algo := fs.String("algo", digest.Default, "hash `algorithm`: "+strings.Join(digest.Algorithms(), ", "))
+	algo := fs.String("algo", uvsh.DefaultAlgorithm, "hash `algorithm`: "+strings.Join(uvsh.Algorithms(), ", "))
 	workers := fs.Int("workers", 1, "files read at once")
 	buffer := fs.Int("buffer", 256<<10, "bytes read at a time, per worker")
 	batch := fs.Int("batch", 1000, "hashes written per catalog transaction")
@@ -39,20 +36,20 @@ func runHashRun(ctx context.Context, args []string, stderr io.Writer, logger *sl
 		}
 		return errUsage
 	}
-	if *dsn == "" || fs.NArg() > 1 || !slices.Contains(digest.Algorithms(), *algo) || *workers < 1 || *buffer < 1 || *batch < 1 {
+	if *dsn == "" || fs.NArg() > 1 || !slices.Contains(uvsh.Algorithms(), *algo) || *workers < 1 || *buffer < 1 || *batch < 1 {
 		fs.Usage()
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 
 	dirs := fs.Args()
 	if len(dirs) == 0 {
-		roots, err := cat.Roots(ctx)
+		roots, err := eng.Roots(ctx)
 		if err != nil {
 			return err
 		}
@@ -61,15 +58,15 @@ func runHashRun(ctx context.Context, args []string, stderr io.Writer, logger *sl
 		}
 	}
 
-	opts := index.HashOptions{
+	opts := uvsh.HashOptions{
 		Algo: *algo, Full: *full, Workers: *workers, BufSize: *buffer, BatchSize: *batch,
 		OnSkip: func(err error) { logger.WarnContext(ctx, "skipped", "err", err) },
 	}
 	start := time.Now()
-	var total index.HashReport
+	var total uvsh.HashReport
 	for _, dir := range dirs {
-		var rep index.HashReport
-		rep, err = index.Hash(ctx, cat, dir, opts)
+		var rep uvsh.HashReport
+		rep, err = eng.Hash(ctx, dir, opts)
 		total.Hashed += rep.Hashed
 		total.Changed += rep.Changed
 		total.Failed += rep.Failed

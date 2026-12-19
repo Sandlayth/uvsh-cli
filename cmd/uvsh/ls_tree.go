@@ -4,19 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
-
-	"github.com/sandlayth/uvsh/internal/browse"
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 // lsTree is ls for the path p in tree. Each line has two more columns: the
 // file's disk path, and whether it is present or missing; "-" for both on a
 // folder. ids adds the node's id last.
-func lsTree(ctx context.Context, cat catalog.Catalog, tree, p string, recursive, ids bool, after string, limit, page int, stdout io.Writer) error {
-	print := func(n catalog.TreeEntry) { printTreeEntry(stdout, n, ids) }
+func lsTree(ctx context.Context, eng *uvsh.Engine, tree, p string, recursive, ids bool, after string, limit, page int, stdout io.Writer) error {
+	print := func(n uvsh.TreeEntry) { printTreeEntry(stdout, n, ids) }
 	if recursive {
-		for n, err := range browse.WalkTree(ctx, cat, tree, p, page) {
+		for n, err := range eng.ListTreeAll(ctx, tree, p, page) {
 			if err != nil {
 				return err
 			}
@@ -28,9 +26,9 @@ func lsTree(ctx context.Context, cat catalog.Catalog, tree, p string, recursive,
 		page = min(page, limit)
 	}
 	printed := 0
-	for n, err := range browse.ListTree(ctx, cat, tree, p, after, page) {
-		if errors.Is(err, catalog.ErrNotDir) && printed == 0 {
-			found, err := cat.StatTree(ctx, tree, p)
+	for n, err := range eng.ListTree(ctx, tree, p, after, page) {
+		if errors.Is(err, uvsh.ErrNotDir) && printed == 0 {
+			found, err := eng.StatTree(ctx, tree, p)
 			if err != nil {
 				return err
 			}
@@ -50,7 +48,7 @@ func lsTree(ctx context.Context, cat catalog.Catalog, tree, p string, recursive,
 	return nil
 }
 
-func printTreeEntry(w io.Writer, n catalog.TreeEntry, ids bool) {
+func printTreeEntry(w io.Writer, n uvsh.TreeEntry, ids bool) {
 	tags := treeTags(n)
 	if ids {
 		tags += fmt.Sprintf("\t%d", n.ID)
@@ -59,7 +57,7 @@ func printTreeEntry(w io.Writer, n catalog.TreeEntry, ids bool) {
 }
 
 // treeTags gives a node's disk path and status columns: "-" for a folder.
-func treeTags(n catalog.TreeEntry) string {
+func treeTags(n uvsh.TreeEntry) string {
 	if n.Source == "" {
 		return "-\t-"
 	}

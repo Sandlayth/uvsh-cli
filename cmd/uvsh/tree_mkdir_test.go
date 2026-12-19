@@ -2,10 +2,9 @@ package main
 
 import (
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"path/filepath"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeMkdirUsage(t *testing.T) {
@@ -23,18 +22,18 @@ func TestTreeMkdir(t *testing.T) {
 	must(t, tree(t, "create", "-db", dsn, "Events"))
 	must(t, tree(t, "mkdir", "-db", dsn, "Events:/2023"))
 	must(t, tree(t, "mkdir", "-db", dsn, "Events:2023/Japan/"))
-	if err := tree(t, "mkdir", "-db", dsn, "Events:/2023/Japan"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "mkdir", "-db", dsn, "Events:/2023/Japan"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("making 2023/Japan twice: error = %v, want ErrExists", err)
 	}
-	if err := tree(t, "mkdir", "-db", dsn, "Events:/2024/May"); !errors.Is(err, catalog.ErrNotFound) {
+	if err := tree(t, "mkdir", "-db", dsn, "Events:/2024/May"); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("without its parent: error = %v, want ErrNotFound", err)
 	}
 	must(t, tree(t, "mkdir", "-db", dsn, "-p", "Events:/2024/May"))
 	must(t, tree(t, "mkdir", "-db", dsn, "-p", "Events:/2023/Japan"))
-	if err := tree(t, "mkdir", "-db", dsn, "Events:/2024/May"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "mkdir", "-db", dsn, "Events:/2024/May"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("-p made 2024/May: error = %v, want ErrExists", err)
 	}
-	if err := tree(t, "mkdir", "-db", dsn, "Albums:/2023"); !errors.Is(err, catalog.ErrNotFound) {
+	if err := tree(t, "mkdir", "-db", dsn, "Albums:/2023"); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("unknown tree: error = %v, want ErrNotFound", err)
 	}
 }

@@ -3,13 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestMissingUsage(t *testing.T) {
@@ -72,7 +71,7 @@ func TestMissing(t *testing.T) {
 	if got := cliOK("scan", "missing", "-db", dsn, "-scan", "1", root); got != "" {
 		t.Errorf("the first scan found %q missing, want nothing", got)
 	}
-	if _, _, err := cli("scan", "missing", "-db", dsn, "-scan", "99", root); !errors.Is(err, catalog.ErrNotFound) {
+	if _, _, err := cli("scan", "missing", "-db", dsn, "-scan", "99", root); !errors.Is(err, uvsh.ErrNotFound) {
 		t.Errorf("an unknown scan: error = %v, want ErrNotFound", err)
 	}
 }

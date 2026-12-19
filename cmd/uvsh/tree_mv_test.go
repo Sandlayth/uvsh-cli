@@ -2,11 +2,10 @@ package main
 
 import (
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeMvUsage(t *testing.T) {
@@ -39,17 +38,17 @@ func TestTreeMv(t *testing.T) {
 	// A folder onto one of the same name: refused, unless -force.
 	must(t, tree(t, "mkdir", "-db", dsn, "Events:/2023/sub"))
 	must(t, tree(t, "add", "-db", dsn, "Events:/2023/sub", root+"/z.txt"))
-	if err := tree(t, "mv", "-db", dsn, "Events:/2023/sub", "Events:/2024"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "mv", "-db", dsn, "Events:/2023/sub", "Events:/2024"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("onto a folder of the same name: error = %v, want ErrExists", err)
 	}
 	must(t, tree(t, "mv", "-db", dsn, "-force", "Events:/2023/sub", "Events:/2024"))
 	if got, err := ls(t, "-db", dsn, "Events:/2024/sub"); err != nil || strings.Count(got, "\n") != 2 {
 		t.Errorf("ls Events:/2024/sub = %q, %v; want b.txt and z.txt", got, err)
 	}
-	if err := tree(t, "mv", "-db", dsn, "Events:/2024", "Events:/2024/sub"); !errors.Is(err, catalog.ErrIntoItself) {
+	if err := tree(t, "mv", "-db", dsn, "Events:/2024", "Events:/2024/sub"); !errors.Is(err, uvsh.ErrIntoItself) {
 		t.Errorf("into itself: error = %v, want ErrIntoItself", err)
 	}
-	if err := tree(t, "mv", "-db", dsn, "Events:/2024", "Events:/2024/sub/z.txt"); !errors.Is(err, catalog.ErrNotDir) {
+	if err := tree(t, "mv", "-db", dsn, "Events:/2024", "Events:/2024/sub/z.txt"); !errors.Is(err, uvsh.ErrNotDir) {
 		t.Errorf("into a file: error = %v, want ErrNotDir", err)
 	}
 }

@@ -3,13 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestScanUsage(t *testing.T) {
@@ -112,7 +111,7 @@ func TestScanRootRealPath(t *testing.T) {
 	}
 	must(t, scan(filepath.Join(tmp, "alias")))
 	// Only overlaps if the alias was registered as its real path.
-	if err := scan(filepath.Join(real, "sub")); !errors.Is(err, catalog.ErrRootOverlap) {
+	if err := scan(filepath.Join(real, "sub")); !errors.Is(err, uvsh.ErrRootOverlap) {
 		t.Errorf("scan inside the root aliased by a symlink: error = %v, want ErrRootOverlap", err)
 	}
 }

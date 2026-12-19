@@ -5,20 +5,17 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"log/slog"
 	"strings"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
-	"github.com/sandlayth/uvsh/internal/index"
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 func runScanRun(ctx context.Context, args []string, stderr io.Writer, logger *slog.Logger) (err error) {
 	fs := flag.NewFlagSet("scan run", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	batch := fs.Int("batch", 1000, "entries written per catalog transaction")
 	excludes := excludesFlag(fs)
 	fs.Usage = func() {
@@ -38,7 +35,7 @@ func runScanRun(ctx context.Context, args []string, stderr io.Writer, logger *sl
 		fs.Usage()
 		return errUsage
 	}
-	opts := index.Options{
+	opts := uvsh.ScanOptions{
 		BatchSize: *batch,
 		OnSkip:    func(err error) { logger.WarnContext(ctx, "skipped", "err", err) },
 	}
@@ -46,13 +43,13 @@ func runScanRun(ctx context.Context, args []string, stderr io.Writer, logger *sl
 		return err
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 	start := time.Now()
-	rep, err := index.Record(ctx, cat, fs.Arg(0), opts)
+	rep, err := eng.Scan(ctx, fs.Arg(0), opts)
 	var written []any
 	for _, k := range []uvsh.Kind{uvsh.Dir, uvsh.File, uvsh.Link} {
 		written = append(written, string(k)+"s_written", rep.Stats.Written[k], string(k)+"s_unchanged", rep.Stats.Unchanged[k])

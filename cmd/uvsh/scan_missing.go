@@ -5,24 +5,20 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"io"
 	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/sandlayth/uvsh/internal/browse"
-	"github.com/sandlayth/uvsh/internal/catalog"
-	"github.com/sandlayth/uvsh/internal/catalog/backend"
-	"github.com/sandlayth/uvsh/internal/digest"
 )
 
 func runScanMissing(ctx context.Context, args []string, stdout, stderr io.Writer, logger *slog.Logger) (err error) {
 	fs := flag.NewFlagSet("scan missing", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(backend.Supported(), ", ")+")")
+	dsn := fs.String("db", "", "catalog `dsn`, as <backend>:<location> (required; backends: "+strings.Join(uvsh.Backends(), ", ")+")")
 	scan := fs.Int64("scan", 0, "the scan `id`, as uvsh scan list lists it (0: the root's last complete scan)")
-	algo := fs.String("algo", digest.Default, "hash `algorithm`: "+strings.Join(digest.Algorithms(), ", "))
+	algo := fs.String("algo", uvsh.DefaultAlgorithm, "hash `algorithm`: "+strings.Join(uvsh.Algorithms(), ", "))
 	page := fs.Int("page", 1000, "files fetched per catalog query")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: uvsh scan missing -db dsn [-scan id] [-algo name] [-page n] path")
@@ -38,16 +34,16 @@ func runScanMissing(ctx context.Context, args []string, stdout, stderr io.Writer
 		}
 		return errUsage
 	}
-	if *dsn == "" || fs.NArg() != 1 || *scan < 0 || !slices.Contains(digest.Algorithms(), *algo) || *page < 1 {
+	if *dsn == "" || fs.NArg() != 1 || *scan < 0 || !slices.Contains(uvsh.Algorithms(), *algo) || *page < 1 {
 		fs.Usage()
 		return errUsage
 	}
 
-	cat, err := backend.Open(ctx, *dsn)
+	eng, err := uvsh.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, cat.Close()) }()
+	defer func() { err = errors.Join(err, eng.Close()) }()
 
 	// No EvalSymlinks: the path is looked up in the catalog, never on disk.
 	abs, err := filepath.Abs(fs.Arg(0))
@@ -55,20 +51,17 @@ func runScanMissing(ctx context.Context, args []string, stdout, stderr io.Writer
 		return err
 	}
 	var root string
-	if err := cat.Read(ctx, func(l catalog.Lookup) (err error) {
-		root, _, err = catalog.FindRoot(ctx, l, abs)
-		return err
-	}); err != nil {
+	if root, err = eng.RootOf(ctx, abs); err != nil {
 		return err
 	}
 	if *scan == 0 {
-		if *scan, err = browse.LastCompleteScan(ctx, cat, root, *page); err != nil {
+		if *scan, err = eng.LastCompleteScan(ctx, root, *page); err != nil {
 			return err
 		}
 	}
 
-	counts := map[catalog.MissingStatus]int{}
-	for m, err := range browse.Missing(ctx, cat, root, *scan, catalog.DuplicateSpec{Algo: *algo}, *page) {
+	counts := map[uvsh.MissingStatus]int{}
+	for m, err := range eng.Missing(ctx, root, *scan, uvsh.DuplicateSpec{Algo: *algo}, *page) {
 		if err != nil {
 			return err
 		}
@@ -76,18 +69,18 @@ func runScanMissing(ctx context.Context, args []string, stdout, stderr io.Writer
 		fmt.Fprintf(stdout, "%s\t%s\t%s\t%s\n", m.Status, level, quoteIfNeeded(m.Path), where)
 		counts[m.Status]++
 	}
-	logger.InfoContext(ctx, "missing", "scan", *scan, "moved", counts[catalog.Moved], "copied", counts[catalog.Copied],
-		"gone", counts[catalog.Gone], "unknown", counts[catalog.Unknown])
-	if counts[catalog.Unknown] > 0 {
-		logger.WarnContext(ctx, "some files can't be told yet: hash run, then look again", "unknown", counts[catalog.Unknown])
+	logger.InfoContext(ctx, "missing", "scan", *scan, "moved", counts[uvsh.Moved], "copied", counts[uvsh.Copied],
+		"gone", counts[uvsh.Gone], "unknown", counts[uvsh.Unknown])
+	if counts[uvsh.Unknown] > 0 {
+		logger.WarnContext(ctx, "some files can't be told yet: hash run, then look again", "unknown", counts[uvsh.Unknown])
 	}
 	return nil
 }
 
 // missingColumns gives m's level (same, maybe or -) and where its content is
 // now (or -).
-func missingColumns(m catalog.Missing) (level, where string) {
-	if m.Status != catalog.Moved && m.Status != catalog.Copied {
+func missingColumns(m uvsh.Missing) (level, where string) {
+	if m.Status != uvsh.Moved && m.Status != uvsh.Copied {
 		return "-", "-"
 	}
 	if m.Same {

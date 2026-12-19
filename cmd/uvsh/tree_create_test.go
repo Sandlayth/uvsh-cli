@@ -2,10 +2,9 @@ package main
 
 import (
 	"errors"
+	"github.com/sandlayth/uvsh"
 	"path/filepath"
 	"testing"
-
-	"github.com/sandlayth/uvsh/internal/catalog"
 )
 
 func TestTreeCreateUsage(t *testing.T) {
@@ -20,10 +19,10 @@ func TestTreeCreateUsage(t *testing.T) {
 func TestTreeCreate(t *testing.T) {
 	dsn := "sqlite:" + filepath.Join(t.TempDir(), "catalog.db")
 	must(t, tree(t, "create", "-db", dsn, "Events"))
-	if err := tree(t, "create", "-db", dsn, "Events"); !errors.Is(err, catalog.ErrExists) {
+	if err := tree(t, "create", "-db", dsn, "Events"); !errors.Is(err, uvsh.ErrExists) {
 		t.Errorf("creating Events twice: error = %v, want ErrExists", err)
 	}
-	if err := tree(t, "create", "-db", dsn, "a:b"); !errors.Is(err, catalog.ErrInvalidName) {
+	if err := tree(t, "create", "-db", dsn, "a:b"); !errors.Is(err, uvsh.ErrInvalidName) {
 		t.Errorf("a:b: error = %v, want ErrInvalidName", err)
 	}
 }

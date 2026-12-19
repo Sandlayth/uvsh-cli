@@ -4,13 +4,10 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"github.com/sandlayth/uvsh"
 	"log/slog"
 	"os"
 	"time"
-
-	"github.com/sandlayth/uvsh/internal/index"
-	"github.com/sandlayth/uvsh/internal/scan"
-	"github.com/sandlayth/uvsh/internal/uvsh"
 )
 
 // What scan run and scan walk share: the excludes they read and the summary
@@ -29,7 +26,7 @@ func excludesFlag(fs *flag.FlagSet) func() ([]string, error) {
 			return nil, err
 		}
 		defer f.Close()
-		excludes, err := scan.ReadExcludes(f)
+		excludes, err := uvsh.ReadExcludes(f)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", *from, err)
 		}
@@ -39,7 +36,7 @@ func excludesFlag(fs *flag.FlagSet) func() ([]string, error) {
 
 // endScan logs how a walk that began at start ended, with extra counts after
 // what every walk reports, and returns the error the command ends with.
-func endScan(ctx context.Context, logger *slog.Logger, rep index.Report, err error, start time.Time, extra ...any) error {
+func endScan(ctx context.Context, logger *slog.Logger, rep uvsh.ScanReport, err error, start time.Time, extra ...any) error {
 	interrupted := err != nil && ctx.Err() != nil
 	if err != nil && !interrupted {
 		return err
